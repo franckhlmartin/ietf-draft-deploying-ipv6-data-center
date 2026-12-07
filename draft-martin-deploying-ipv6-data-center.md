@@ -6,7 +6,7 @@ area = "ops"
 workgroup = "IPv6 Operations"
 keyword = ["IPv6", "data center", "SRE", "software", "operations", "deployment"]
 
-date = 2026-09-24
+date = 2026-12-07
 
 [seriesInfo]
 name = "Internet-Draft"

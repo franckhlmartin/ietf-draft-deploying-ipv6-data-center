@@ -20,6 +20,10 @@ semantics.
 - **Link-local gateways:** Require zone/interface with `fe80::1`; rationale
   for same next hop at scale and SRE first-hop check via `ping fe80::1%eth0`.
 - **Acknowledgments:** Add Brian Carpenter.
+- **Build/lint:** Refresh document date to 2026-12-07; strip deprecated
+  `seriesInfo/@status` in `fix-mmark-xml.py` (mmark already sets
+  `rfc/@category`). `SUBMISSION_TYPE_MISSING` remains an intentional comment
+  for individual I-Ds without a declared stream.
 
 ## Revision -03
 - **Revision -03:** Bump Internet-Draft version and date for Datatracker

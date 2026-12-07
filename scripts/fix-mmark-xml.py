@@ -19,10 +19,25 @@ def fix_submission_type(text: str) -> str:
     mmark defaults submissionType to IETF, but Datatracker records -00
     submissions with no stream until a working group adopts the draft.
     idnits flags submissionType="IETF" against that state (SUBMISSION_TYPE_UNEXPECTED).
+    Omitting the attribute yields a milder SUBMISSION_TYPE_MISSING comment.
     """
     if re.search(r'<seriesInfo[^>]*\bstream="IETF"', text):
         return text
     return re.sub(r' submissionType="IETF"', "", text, count=1)
+
+
+def fix_seriesinfo_status(text: str) -> str:
+    """Drop deprecated status= on <seriesInfo>; mmark already sets category on <rfc>.
+
+    idnits DEPRECATED_ATTRIBUTE warns that seriesInfo/@status is deprecated in
+    favor of rfc/@category. mmark emits both; keep category and strip status.
+    """
+    return re.sub(
+        r'(<seriesInfo\b[^>]*?)\s+status="[^"]*"',
+        r"\1",
+        text,
+        count=1,
+    )
 
 
 def fix_references_wrapper(text: str) -> str:
@@ -58,6 +73,7 @@ def main() -> None:
     text = path.read_text(encoding="utf-8")
     text = fix_references_wrapper(text)
     text = fix_submission_type(text)
+    text = fix_seriesinfo_status(text)
     path.write_text(text, encoding="utf-8")
 
 
