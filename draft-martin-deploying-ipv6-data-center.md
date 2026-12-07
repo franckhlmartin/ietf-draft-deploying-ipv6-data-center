@@ -603,7 +603,8 @@ in the same way `10/8` is. Operators who want that heuristic **MAY** number
 internal networks from ULA space.
 
 This document still recommends global unicast (GUA) with semantic aggregates
-and edge routing filters for most operator-owned data centers. ULAs can force
+and edge routing filters for most operator-owned data centers. 
+Use of non-random ULAs can require
 renumbering when organizations merge or interconnect previously separate
 sites; some tooling and address-selection behavior still treat ULA paths
 awkwardly; and globally unique internal addressing simplifies cross-site
