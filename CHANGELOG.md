@@ -1,11 +1,20 @@
 # Changelog
 
-Significant content changes to `draft-martin-deploying-ipv6-data-center.md` are
-recorded here. Formatting-only edits are omitted unless they affect published
-semantics.
+Significant content changes to `draft-ietf-v6ops-deploying-ipv6-datacenter.md`
+(formerly `draft-martin-deploying-ipv6-data-center.md`) are recorded here.
+Formatting-only edits are omitted unless they affect published semantics.
 
 ## Unreleased
 
+## Revision -00 (WG)
+
+First v6ops working-group revision. Continues from individual
+`draft-martin-deploying-ipv6-data-center-04` under the new name
+`draft-ietf-v6ops-deploying-ipv6-datacenter-00`.
+
+- **WG adoption:** Rename source and document identity; set
+  `submissiontype = "IETF"`; refresh date to 2026-12-08; update README,
+  makefile, CI/Pages, and gitignore for the new filename.
 - **Editorial (Andrew Yourtchenko / #32):** Thin decorative bold and mmark
   em-dashes (` --- `); keep RFC 2119 keywords bold; fix awkward joins from the
   dash rewrite; spot-fix Claudism-style seams (aphoristic openers, staccato
@@ -20,10 +29,9 @@ semantics.
 - **Link-local gateways:** Require zone/interface with `fe80::1`; rationale
   for same next hop at scale and SRE first-hop check via `ping fe80::1%eth0`.
 - **Acknowledgments:** Add Brian Carpenter.
-- **Build/lint:** Refresh document date to 2026-12-07; strip deprecated
-  `seriesInfo/@status` in `fix-mmark-xml.py` (mmark already sets
-  `rfc/@category`). `SUBMISSION_TYPE_MISSING` remains an intentional comment
-  for individual I-Ds without a declared stream.
+- **Build/lint:** Strip deprecated `seriesInfo/@status` in `fix-mmark-xml.py`
+  (mmark already sets `rfc/@category`); keep `submissionType` on `<rfc>` for
+  the WG stream.
 
 ## Revision -03
 - **Revision -03:** Bump Internet-Draft version and date for Datatracker

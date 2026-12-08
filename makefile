@@ -1,6 +1,6 @@
-SOURCE = draft-martin-deploying-ipv6-data-center.md
-VERSION := $(shell grep -E '^value = "draft-martin-deploying-ipv6-data-center-' $(SOURCE) | sed -n 's/.*-\([0-9][0-9]\)".*/\1/p')
-DRAFT = draft-martin-deploying-ipv6-data-center-$(VERSION)
+SOURCE = draft-ietf-v6ops-deploying-ipv6-datacenter.md
+VERSION := $(shell grep -E '^value = "draft-ietf-v6ops-deploying-ipv6-datacenter-' $(SOURCE) | sed -n 's/.*-\([0-9][0-9]\)".*/\1/p')
+DRAFT = draft-ietf-v6ops-deploying-ipv6-datacenter-$(VERSION)
 
 GOPATH := $(shell go env GOPATH 2>/dev/null)
 VENV := $(CURDIR)/.venv
@@ -42,7 +42,12 @@ lint: $(DRAFT).xml
 	idnits -m submission $<
 
 clean:
-	rm -f draft-martin-deploying-ipv6-data-center-*.xml draft-martin-deploying-ipv6-data-center-*.txt draft-martin-deploying-ipv6-data-center-*.html
+	rm -f draft-ietf-v6ops-deploying-ipv6-datacenter-*.xml \
+		draft-ietf-v6ops-deploying-ipv6-datacenter-*.txt \
+		draft-ietf-v6ops-deploying-ipv6-datacenter-*.html \
+		draft-martin-deploying-ipv6-data-center-*.xml \
+		draft-martin-deploying-ipv6-data-center-*.txt \
+		draft-martin-deploying-ipv6-data-center-*.html
 
 clean-all: clean
 	rm -rf $(VENV)
