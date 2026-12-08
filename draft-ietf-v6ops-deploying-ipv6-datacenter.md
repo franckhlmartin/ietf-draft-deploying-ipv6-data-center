@@ -1,16 +1,17 @@
 %%%
 title = "Deploying IPv6 in Data Centers"
-abbrev = "deploying-ipv6-data-center"
+abbrev = "deploying-ipv6-datacenter"
 ipr = "trust200902"
+submissiontype = "IETF"
 area = "ops"
 workgroup = "IPv6 Operations"
 keyword = ["IPv6", "data center", "SRE", "software", "operations", "deployment"]
 
-date = 2026-12-07
+date = 2026-12-08
 
 [seriesInfo]
 name = "Internet-Draft"
-value = "draft-martin-deploying-ipv6-data-center-04"
+value = "draft-ietf-v6ops-deploying-ipv6-datacenter-00"
 status = "informational"
 
 [[author]]
@@ -50,9 +51,9 @@ This note is to be removed before publishing as an RFC.
 The latest revision of this draft can be found at
 https://github.com/franckhlmartin/ietf-draft-deploying-ipv6-data-center/.
 An HTML editor's copy is at
-https://franckhlmartin.github.io/ietf-draft-deploying-ipv6-data-center/draft-martin-deploying-ipv6-data-center.html.
+https://franckhlmartin.github.io/ietf-draft-deploying-ipv6-data-center/draft-ietf-v6ops-deploying-ipv6-datacenter.html.
 Status information for this document may be found at
-https://datatracker.ietf.org/doc/draft-martin-deploying-ipv6-data-center/.
+https://datatracker.ietf.org/doc/draft-ietf-v6ops-deploying-ipv6-datacenter/.
 
 Discussion of this document takes place on the v6ops Working Group
 mailing list (mailto:v6ops@ietf.org), which is archived at

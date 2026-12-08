@@ -1,6 +1,9 @@
 .venv/
 _site/
+draft-ietf-v6ops-deploying-ipv6-datacenter-*.xml
+draft-ietf-v6ops-deploying-ipv6-datacenter-*.txt
+draft-ietf-v6ops-deploying-ipv6-datacenter-*.html
 draft-martin-deploying-ipv6-data-center-*.xml
 draft-martin-deploying-ipv6-data-center-*.txt
 draft-martin-deploying-ipv6-data-center-*.html
-draft-martin-deploying-ipv6-data-center.main-compare.md
+draft-*-main-compare.md

@@ -42,9 +42,9 @@ jobs:
         with:
           name: draft-artifacts
           path: |
-            draft-martin-deploying-ipv6-data-center-*.xml
-            draft-martin-deploying-ipv6-data-center-*.txt
-            draft-martin-deploying-ipv6-data-center-*.html
+            draft-ietf-v6ops-deploying-ipv6-datacenter-*.xml
+            draft-ietf-v6ops-deploying-ipv6-datacenter-*.txt
+            draft-ietf-v6ops-deploying-ipv6-datacenter-*.html
 
       - name: Prepare Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -52,10 +52,10 @@ jobs:
           set -euo pipefail
           mkdir -p _site
           for ext in html txt xml; do
-            files=(draft-martin-deploying-ipv6-data-center-*.${ext})
+            files=(draft-ietf-v6ops-deploying-ipv6-datacenter-*.${ext})
             src="${files[0]}"
             cp "$src" "_site/$(basename "$src")"
-            cp "$src" "_site/draft-martin-deploying-ipv6-data-center.${ext}"
+            cp "$src" "_site/draft-ietf-v6ops-deploying-ipv6-datacenter.${ext}"
           done
           cat > _site/index.html <<'EOF'
           <!DOCTYPE html>
@@ -63,7 +63,7 @@ jobs:
           <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>draft-martin-deploying-ipv6-data-center</title>
+            <title>draft-ietf-v6ops-deploying-ipv6-datacenter</title>
             <style>
               body { font-family: system-ui, sans-serif; max-width: 42em; margin: 4em auto; padding: 0 1em; line-height: 1.5; }
               h1 { font-size: 1.4em; }
@@ -72,16 +72,16 @@ jobs:
           </head>
           <body>
             <h1>Deploying IPv6 in Data Centers</h1>
-            <p>Editor's copy of <code>draft-martin-deploying-ipv6-data-center</code>.</p>
+            <p>Editor's copy of <code>draft-ietf-v6ops-deploying-ipv6-datacenter</code>.</p>
             <ul>
-              <li><a href="draft-martin-deploying-ipv6-data-center.html">HTML</a></li>
-              <li><a href="draft-martin-deploying-ipv6-data-center.txt">Plain text</a></li>
-              <li><a href="draft-martin-deploying-ipv6-data-center.xml">XML</a> (Datatracker submission)</li>
+              <li><a href="draft-ietf-v6ops-deploying-ipv6-datacenter.html">HTML</a></li>
+              <li><a href="draft-ietf-v6ops-deploying-ipv6-datacenter.txt">Plain text</a></li>
+              <li><a href="draft-ietf-v6ops-deploying-ipv6-datacenter.xml">XML</a> (Datatracker submission)</li>
             </ul>
             <p>
               <a href="https://github.com/franckhlmartin/ietf-draft-deploying-ipv6-data-center">Source repository</a>
               ·
-              <a href="https://datatracker.ietf.org/doc/draft-martin-deploying-ipv6-data-center/">Datatracker</a>
+              <a href="https://datatracker.ietf.org/doc/draft-ietf-v6ops-deploying-ipv6-datacenter/">Datatracker</a>
             </p>
           </body>
           </html>
