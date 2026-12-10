@@ -34,7 +34,7 @@ make clean-all # also remove the local .venv
 ```
 
 Before submitting, run `make` and upload the generated XML (for example
-`draft-ietf-v6ops-deploying-ipv6-datacenter-00.xml`) to the
+`draft-ietf-v6ops-deploying-ipv6-datacenter-01.xml`) to the
 [IETF Datatracker submission tool](https://datatracker.ietf.org/submit/).
 Do not add the generated `.xml`, `.txt`, or `.html` files to the commit.
 
