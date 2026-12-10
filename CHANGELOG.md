@@ -6,6 +6,37 @@ Formatting-only edits are omitted unless they affect published semantics.
 
 ## Unreleased
 
+## Revision -01 (WG)
+
+- **Revision -01:** Bump Internet-Draft version and date for Datatracker
+  submission.
+- **Prefix allocation (Option A):** Lead with on-link `/64` plus routed
+  per-host prefixes (`/56`/`/60`) via static route, BGP-to-host, or
+  DHCPv6-PD; separate on-link `/64` from DFZ `/48` filtering; note
+  internal DC GUA need not be announced to the Internet; Internet-wide
+  addressing practice recommended but not mandatory inside the fabric,
+  subject to routing software and aggregation points; cite
+  RFC 7136, 7421, 7608, 6177, 7934, 8273, 5375, 6164. Document brownfield
+  host-ID carve-outs (`/80`/`/72`) as deferred-renumber last resort with
+  forensics/human-readability motive; note IPAM/tooling can replace
+  address embedding; note cloud `/128` shared-L2 as a deliberate trade-off.
+- **Security Considerations:** Retain historical IPAM/DHCP(v6)-PD/DNS/CNI
+  assignment data for abuse and incident attribution; IPv6 amplifiers
+  (space, SLAAC/temporary IIDs, PD, container churn); NAT44/eBPF and
+  NAT64/CLAT make retrospective attribution harder than end-to-end IPv6.
+- **DHCPv6:** Cross-link lease/PD log retention to Security Considerations.
+- **BCP 14 hygiene:** Promote selected lowercase must/should to **MUST**/
+  **SHOULD** (hybrid validation, jump-host definitions, OOB reachability,
+  client spreading, Security Considerations ICMPv6/ACL parse, migration
+  scope, coordinated gateway/IPAM/DNS change, ACL pre-match, native VPN
+  endpoints); rename "Recommended pattern" to "Common pattern"; fix
+  "may ether" typo.
+- **Jump hosts:** Cite draft-ietf-v6ops-ipv6-only and
+  draft-ietf-v6ops-ipv6-app-testing for scoped IPv6-only / dual-stack /
+  IPv6-only-strict meaning of the two jump-host modes.
+- **Security Considerations:** Name Packet Too Big (PTB) explicitly among
+  ICMPv6 types that filtering **MUST** preserve for PMTUD.
+
 ## Revision -00 (WG)
 
 First v6ops working-group revision. Continues from individual
