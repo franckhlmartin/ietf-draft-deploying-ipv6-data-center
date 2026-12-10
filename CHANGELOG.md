@@ -25,6 +25,17 @@ Formatting-only edits are omitted unless they affect published semantics.
   (space, SLAAC/temporary IIDs, PD, container churn); NAT44/eBPF and
   NAT64/CLAT make retrospective attribution harder than end-to-end IPv6.
 - **DHCPv6:** Cross-link lease/PD log retention to Security Considerations.
+- **BCP 14 hygiene:** Promote selected lowercase must/should to **MUST**/
+  **SHOULD** (hybrid validation, jump-host definitions, OOB reachability,
+  client spreading, Security Considerations ICMPv6/ACL parse, migration
+  scope, coordinated gateway/IPAM/DNS change, ACL pre-match, native VPN
+  endpoints); rename "Recommended pattern" to "Common pattern"; fix
+  "may ether" typo.
+- **Jump hosts:** Cite draft-ietf-v6ops-ipv6-only and
+  draft-ietf-v6ops-ipv6-app-testing for scoped IPv6-only / dual-stack /
+  IPv6-only-strict meaning of the two jump-host modes.
+- **Security Considerations:** Name Packet Too Big (PTB) explicitly among
+  ICMPv6 types that filtering **MUST** preserve for PMTUD.
 
 ## Revision -00 (WG)
 

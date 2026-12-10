@@ -179,14 +179,14 @@ an IPv6-only migration and how to structure that effort.
 While it makes sense to roll out dual stack and IPv6 mostly in breadth
 for access networks, a clear scope is essential for the success of
 IPv6 only project. Depending on the organizational structure and
-experience with IPv6, the scope should be limited to a manageable
+experience with IPv6, the scope **SHOULD** be limited to a manageable
 size such as an application estate, platform instance, or data center.
 
 ## Reasons to start IPv6 only Programs
 
 In most commercial environments, IPv6 only projects over the size of a
 proof of concept are hard to justify from a business perspective.
-Therefore, the migration towards IPv6 only should be planned around
+Therefore, the migration towards IPv6 only **SHOULD** be planned around
 other activities including, but not limited to:
 
 - Major hardware replacements,
@@ -361,14 +361,14 @@ Migration design depends on how on-premise reaches cloud:
   ExpressRoute, Cloud Interconnect, transit gateway, or operator translation at
   the border (see (#internet-egress)). IPv6 may terminate at that gateway; an
   internal v6-only host might reach cloud only via a dual-stack hub or
-  translation. Prefix plans, ACLs, DNS views, and observability probes must
-  anchor on that choke point.
+  translation. Prefix plans, ACLs, DNS views, and observability probes
+  **SHOULD** anchor on that choke point.
 * Direct or flat hybrid routing: on-premise and cloud workloads share
   routable reachability (extended L3, cloud CIDRs advertised into the DC,
   cross-site service mesh). Any host may connect to any cloud instance on
-  the allowed paths; IPv4 and IPv6 must both be validated end-to-end, including
-  cloud VPC/VNet IPv6 CIDRs, security groups, network ACLs, private endpoints,
-  and on-premise firewall policy.
+  the allowed paths; IPv4 and IPv6 **MUST** both be validated end-to-end,
+  including cloud VPC/VNet IPv6 CIDRs, security groups, network ACLs, private
+  endpoints, and on-premise firewall policy.
 
 Document which model each environment uses before declaring internal
 IPv6-only. A data center that is v6-only on the fabric but cloud-connected only
@@ -648,7 +648,7 @@ in the number of addresses the fabric and security devices must track (see
 (#address-types) on multiple addresses per host).
 
 Gateway at `fe80::1`, global addresses from IPAM, and DNS names registered
-in forward and reverse zones should be one coordinated change set.
+in forward and reverse zones **SHOULD** be one coordinated change set.
 
 ### Semantic Prefixes for Internal Traffic {#semantic-prefixes}
 
@@ -888,9 +888,10 @@ a controller can resolve or derive addresses with the following pseudo-rules:
 The benefit is operational: ACLs for IPv6 can be built and deployed everywhere
 before DNS advertises AAAA, because the IPv6 address is computable from the
 same hostname and IPAM data already used for IPv4. When the service later
-enables IPv6 and the AAAA is published, the pre-provisioned rules should match
-without a second ACL rollout. The site translation plan in step 5 **MUST** be
-documented and stable; ad hoc embedding layouts defeat this approach.
+enables IPv6 and the AAAA is published, the pre-provisioned rules **SHOULD**
+match without a second ACL rollout. The site translation plan in step 5
+**MUST** be documented and stable; ad hoc embedding layouts defeat this
+approach.
 
 Operators **SHOULD** detect drift when DNS or IPAM changes, for example
 compare published A/AAAA records to the address predicted by the embedding
@@ -1083,17 +1084,24 @@ sev-1, the organization has already failed the migration program.
 
 A practical staged transition puts administrative jump hosts on an
 IPv6-first path while leaving application tiers dual-stack temporarily.
-"IPv6-only" for that host means two different things, do not conflate them:
+[@?I-D.ietf-v6ops-ipv6-only] defines "IPv6-only," "dual-stack," and
+"IPv6-only-strict" relative to an explicit scope; [@?I-D.ietf-v6ops-ipv6-app-testing]
+uses those scopes as base connectivity scenarios for verification.
+"IPv6-only" for a jump host therefore means different things depending on
+scope; do not conflate them:
 
 * `sshd` (and similar entry points) listen only on IPv6: employees and IT
-  must reach the bastion over IPv6. The client path can still be dual-stack
+  **MUST** reach the bastion over IPv6. The client path can still be dual-stack
   (laptop, VPN, corp Wi-Fi); the point is to force IT to provide a working
-  IPv6 environment to staff so people can get in at all.
+  IPv6 environment to staff so people can get in at all. That is IPv6-only
+  for the SSH service scope while the operator's access network may remain
+  dual-stack.
 * No IPv4 address on the jump host: once operators are on the box, every
   management command and every call to management APIs (config management,
-  inventory, monitoring, cloud control planes, and similar) must succeed over
-  IPv6. That is a stricter proof that the operations stack is IPv6-ready,
-  not only that SSH answered on a AAAA.
+  inventory, monitoring, cloud control planes, and similar) **MUST** succeed
+  over IPv6. That is closer to IPv6-only-strict for the host and its
+  management dependencies: a stricter proof that the operations stack works
+  without IPv4, not only that SSH answered on a AAAA.
 
 Engineers run break-glass SSH and day-to-day tooling from those hosts. Maintain
 at least one dual-stack backup jump host during migration and audit who
@@ -1352,7 +1360,7 @@ with that timeline (see (#procurement)).
 
 Out-of-band work is not limited to compute IPMI, Redfish, and PXE.
 Teams routinely overlook facility and operations gear that shares the same
-management VLANs and must be reachable during incidents:
+management VLANs and **MUST** be reachable during incidents:
 
 * UPS and power distribution monitoring
 * Climate control (CRAC, chillers, environmental sensors)
@@ -1479,7 +1487,7 @@ Some VPN products treat translated packets as attacks. NAT64 [@!RFC6146]
 changes headers; a VPN that validates packet integrity on IPv4 paths may drop
 NAT64 flows. Prefer edge gateways for translation as described in
 (#internet-egress) and (#ipv4-only-wrappers) rather than sprouting translators on
-every host. Long-term, VPN endpoints should be native IPv6 on the data
+every host. Long-term, VPN endpoints **SHOULD** be native IPv6 on the data
 center side. Until then, document which access paths require IPv4 literal
 connectivity vs IPv6.
 
@@ -1605,7 +1613,7 @@ timeout on an earlier candidate).
 DNS often publishes multiple A and AAAA records for availability and load
 distribution. Connecting to `result->ai_addr` and ignoring `ai_next` defeats
 that design. After collecting the list, the application (or a shared library)
-may ether rely on the order produced by the libc implementation (usually following  [@!RFC6724])
+may either rely on the order produced by the libc implementation (usually following  [@!RFC6724])
 or apply a more sophisticated re-ordering strategy based on Happy Eyeballs,
 within-family random or weighted selection for equivalent data-center backends.
 There is no guarantee that the first entry is the best choice,
@@ -1778,7 +1786,7 @@ connections while others appear idle. This section assumes the application has
 already obtained the full address list using the patterns in
 (#name-resolution).
 
-Recommended pattern (when the shared library does not already encapsulate
+Common pattern (when the shared library does not already encapsulate
 this: prefer OS or library Happy Eyeballs and service-discovery clients
 first; see (#name-resolution) and the HAPPY working group):
 
@@ -1791,8 +1799,8 @@ first; see (#name-resolution) and the HAPPY working group):
    each family rather than trusting DNS order after `getaddrinfo()`. Rule 9
    defeats DNS load balancing today (see (#address-selection));
    [@?I-D.martin-ipv6-addr-selection-updates] is trying to fix that in the
-   resolver, but clients must handle spreading until hosts implement it. When
-   service discovery or endpoint metadata provides weights, prefer
+   resolver, but clients **MUST** handle spreading until hosts implement it.
+   When service discovery or endpoint metadata provides weights, prefer
    weighted selection within a family. For external Internet
    destinations, keep family preference from RFC 6724 / Happy Eyeballs; do
    not shuffle IPv4 and IPv6 together. Like Happy Eyeballs, destination
@@ -1892,9 +1900,10 @@ library gaps). Code review checklists **SHOULD** include:
 
 IPv6 restores global routability; absence of NAT is not absence of need for
 firewall policy. ULAs and link-local addresses still require filtering at
-boundaries. ICMPv6 filtering must preserve ND and PMTUD. Application-level
-ACLs and security products must parse IPv6 literals correctly (see
-(#application-readiness)).
+boundaries. ICMPv6 filtering **MUST** preserve ND and PMTUD, including
+Packet Too Big (PTB) messages that PMTUD depends on (see (#icmpv6-pmtud)).
+Application-level ACLs and security products **MUST** parse IPv6 literals
+correctly (see (#application-readiness)).
 
 Security appliances and host security software are notoriously weak on IPv6:
 incomplete decode, IPv4-only dashboards, agents that drop or mislabel v6
