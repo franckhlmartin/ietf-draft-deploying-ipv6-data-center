@@ -6,6 +6,37 @@ Formatting-only edits are omitted unless they affect published semantics.
 
 ## Unreleased
 
+## Revision -01 (WG)
+
+- **Revision -01:** Bump Internet-Draft version and date for Datatracker
+  submission.
+- **Prefix allocation:** Frame RFC 7421 `/64` context as access/LAN-era;
+  state trade-offs and NO-GOs (no longer-than-`/64` on LAN/VNET or
+  cross-org interfaces; avoid FIB blow-up). Preferred model: on-link `/64`
+  plus density-sized routed host prefixes (static/BGP/DHCPv6-PD) with
+  nibble-aligned site-to-host ladder. Constrained carve-outs: RFC 5942
+  on-link/ND hazard with **MUST**-level host-route or non-on-link config
+  (per-host and per-rack shared `/64`); embedding primarily for distributed
+  assignment and aggregation. Cloud-mapped: generic provider `/128` on
+  shared `/64` pattern; mirroring on-prem inherits the ND hazard; record
+  which model applies per block. Cite RFC 7136, 7421, 7608, 6177, 7934,
+  8273, 5375, 6164, 5942.
+- **Internet egress:** Move GUA reachability out of the numbering section;
+  DMZ/dual-homed default vs host GUA with stateful firewall when NAT/DNAT
+  was already acceptable; do not copy IPv4 NAT policy into NAT66.
+- **Security Considerations:** Retain historical IPAM/DHCP(v6)-PD/DNS/CNI
+  assignment data for abuse and incident attribution; IPv6 amplifiers
+  (space, SLAAC/temporary IIDs, PD, container churn); NAT44/eBPF and
+  NAT64/CLAT make retrospective attribution harder than end-to-end IPv6;
+  name Packet Too Big (PTB) among ICMPv6 types filtering must preserve
+  for PMTUD.
+- **DHCPv6:** Cross-link lease/PD log retention to Security Considerations.
+- **Jump hosts:** Cite draft-ietf-v6ops-ipv6-only and
+  draft-ietf-v6ops-ipv6-app-testing for scoped IPv6-only / dual-stack /
+  IPv6-only-strict meaning of the two jump-host modes (plain English in
+  that examples section; BCP 14 hygiene deferred to issue #40).
+- **BCP 14 follow-up:** Deferred to issue #40 (split from PR #38).
+
 ## Revision -00 (WG)
 
 First v6ops working-group revision. Continues from individual
