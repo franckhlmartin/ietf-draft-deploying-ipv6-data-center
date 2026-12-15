@@ -7,7 +7,7 @@ area = "ops"
 workgroup = "IPv6 Operations"
 keyword = ["IPv6", "data center", "SRE", "software", "operations", "deployment"]
 
-date = 2026-12-10
+date = 2026-12-14
 
 [seriesInfo]
 name = "Internet-Draft"
@@ -179,14 +179,14 @@ an IPv6-only migration and how to structure that effort.
 While it makes sense to roll out dual stack and IPv6 mostly in breadth
 for access networks, a clear scope is essential for the success of
 IPv6 only project. Depending on the organizational structure and
-experience with IPv6, the scope **SHOULD** be limited to a manageable
+experience with IPv6, the scope should be limited to a manageable
 size such as an application estate, platform instance, or data center.
 
 ## Reasons to start IPv6 only Programs
 
 In most commercial environments, IPv6 only projects over the size of a
 proof of concept are hard to justify from a business perspective.
-Therefore, the migration towards IPv6 only **SHOULD** be planned around
+Therefore, the migration towards IPv6 only should be planned around
 other activities including, but not limited to:
 
 - Major hardware replacements,
@@ -361,14 +361,14 @@ Migration design depends on how on-premise reaches cloud:
   ExpressRoute, Cloud Interconnect, transit gateway, or operator translation at
   the border (see (#internet-egress)). IPv6 may terminate at that gateway; an
   internal v6-only host might reach cloud only via a dual-stack hub or
-  translation. Prefix plans, ACLs, DNS views, and observability probes
-  **SHOULD** anchor on that choke point.
+  translation. Prefix plans, ACLs, DNS views, and observability probes must
+  anchor on that choke point.
 * Direct or flat hybrid routing: on-premise and cloud workloads share
   routable reachability (extended L3, cloud CIDRs advertised into the DC,
   cross-site service mesh). Any host may connect to any cloud instance on
-  the allowed paths; IPv4 and IPv6 **MUST** both be validated end-to-end,
-  including cloud VPC/VNet IPv6 CIDRs, security groups, network ACLs, private
-  endpoints, and on-premise firewall policy.
+  the allowed paths; IPv4 and IPv6 must both be validated end-to-end, including
+  cloud VPC/VNet IPv6 CIDRs, security groups, network ACLs, private endpoints,
+  and on-premise firewall policy.
 
 Document which model each environment uses before declaring internal
 IPv6-only. A data center that is v6-only on the fabric but cloud-connected only
@@ -489,27 +489,19 @@ On most LANs and data center segments, the network/host split is at the
 broadcast domain," though the address space is vastly larger.
 [@!RFC7421] analyzes the fixed interface identifier (IID) length; using a
 subnet prefix longer than `/64` (an IID shorter than 64 bits) is outside the
-current IPv6 specifications for general Internet use. Forwarding still follows
-longest-match on prefixes of any length through `/128` [@!RFC7608]. On-link
-host addressing and default-free-zone (DFZ) route filtering are different
-layers: many operators filter BGP customer or peer announcements longer than
-`/48`, which does not change the on-link `/64` convention.
-
-The numbering discussed here is mostly internal data center space. Global
-unicast (GUA) remains the recommended address type for that space (see
-(#semantic-prefixes)), but those internal prefixes **SHOULD NOT** be announced
-or routed to the Internet; edge policy keeps them reachable only inside the
-operator network for defense in depth. Because the space is internal,
-following Internet-wide addressing practices (fixed 64-bit IIDs, nibble-aligned
-aggregates, DFZ-friendly prefix lengths) is recommended for operational
-consistency and future interconnection, but it is not mandatory. What a site
-can deploy depends on routing-software capabilities, TCAM and FIB scale, and
-where aggregation points sit in the fabric (see (#prefix-allocation)).
+current IPv6 specifications for general Internet use. That analysis, and much
+of the early operational practice around it, assumed access and enterprise LAN
+segments with SLAAC, not dense container fabrics with per-workload prefixes.
+Forwarding still follows longest-match on prefixes of any length through
+`/128` [@!RFC7608]. On-link host addressing and default-free-zone (DFZ) route
+filtering are different layers: many operators filter BGP customer or peer
+announcements longer than `/48`, which does not change the on-link `/64`
+convention.
 
 Operators **SHOULD** document their own numbering policy and
-growth plan (see (#prefix-allocation)).
-Based on hardware or infrastructure provider capabilities,
-this can manifest in different data center templates.
+growth plan (see (#prefix-allocation)). Internet reachability for data center
+GUA (gateway-mediated egress versus host GUA with stateful filtering) is
+covered in (#internet-egress), not by the IID length rules above.
 
 ### Prefix Allocation for Hosts and Containers {#prefix-allocation}
 
@@ -523,64 +515,114 @@ the last usable prefix is assigned; discovering a ceiling mid-migration turns a
 sizing choice into an allocation request with its own justification and lead
 time (the same early-case discipline as (#hybrid-cloud)). End sites need enough
 space for multiple `/64`s so operators are not pushed into NAT or other
-conservation techniques [@!RFC6177] [@!RFC7934]. The exact mapping
-depends on orchestrator and CNI design; the templates below are examples, not a
-single mandatory layout.
+conservation techniques [@!RFC6177] [@!RFC7934].
+
+Data center numbering balances several trade-offs: index or bit embedding for
+distributed assignment in orchestrators and CNIs; how generously to allocate
+space; how many hierarchy levels (site, pod, rack, host, workload); and how
+many entities must be numbered. Against those choices, treat these as hard
+limits:
+
+* Do **not** assign a prefix longer than `/64` to a VNET, VPC subnet, VLAN, or
+  other multi-access segment that expects classical Neighbor Discovery or
+  SLAAC semantics.
+* Do **not** use a prefix longer than `/64` on a cross-organizational
+  interface.
+* Avoid layouts that force excessive de-aggregation into leaf FIB or TCAM;
+  prefer summarizable host or rack aggregates.
+
+The templates below illustrate three common situations: preferred greenfield
+layouts on operator fabric, constrained allocations (including deferred
+renumber and some cloud-like patterns), and hybrid or cloud-mapped numbering.
+They are examples, not a single mandatory layout. A virtual Ethernet (veth) or
+similar point-to-point link toward a container is often orchestrator-owned and
+not the classical multi-access subnet discussed in [@!RFC7421]; that
+observation does not license longer-than-`/64` prefixes on real LANs or VNETs.
 
 #### Preferred model: on-link /64 and routed host prefixes
 
 The preferred pattern keeps every multi-access segment on-link as a `/64`
 and gives each physical host or hypervisor a shorter routed prefix for
-downstream use (for example a `/56` or `/60`). Deliver that host prefix with
-a static route, BGP (or another routing protocol) to the host, or DHCPv6
-Prefix Delegation [@!RFC8415]. Containers, virtual machines, and pods then
-**MAY** each receive a full `/64` from the host pool, with routing between
-those `/64` islands instead of NAT66 for east-west traffic. Unique prefixes
-per host also improve isolation on shared segments [@?RFC8273].
+downstream use (for example a `/56`, `/52`, or `/48`, sized to density).
+Deliver that host prefix with a static route, BGP (or another routing
+protocol) to the host, or DHCPv6 Prefix Delegation [@!RFC8415]. Containers,
+virtual machines, and pods then **MAY** each receive a full `/64` from the
+host pool, with routing between those `/64` islands instead of NAT66 for
+east-west traffic. Unique prefixes per host also improve isolation on shared
+segments [@?RFC8273].
 
 One counting template (not a mandate for every estate) assigns a `/56` to
-each physical host or rack entity, providing 256 `/64` subnets: one for the
-host attachment where needed and up to 255 for containers, VMs, or pods.
-Arithmetic follows the policy: a `/56` per host exhausts a `/48` at 256 hosts;
-larger estates need a shorter site prefix or a different per-entity size.
-Assigning only a `/64` per host without further routed delegation is often
-insufficient when containers need SLAAC or their own `/64`s.
+each physical host or rack entity, providing 256 `/64` subnets: one for host
+attachment where the attachment `/64` is allocated from the routed pool
+rather than the shared on-link segment, and up to 255 for containers, VMs, or
+pods. Arithmetic follows the policy: a `/56` per host with one `/64` per
+container caps density near 256 workloads and exhausts a `/48` at 256 hosts.
+Dense hosts need a shorter host prefix (for example `/52` or `/48` per host
+or rack) or a design that does not give every container its own `/64` (shared
+pod `/64` or overlay), without violating the limits above. Assigning only a
+`/64` per host without further routed delegation is often insufficient when
+containers need SLAAC or their own `/64`s.
 
-Illustrative sketch with documentation addresses [@!RFC3849]: leaf-to-host
-on-link `2001:db8:dc:100::/64` for bootstrap adjacency; a routed
-`2001:db8:dc:200::/56` to the same host for production containers and pods.
-Hypervisors that place a `/64` on each VM link and still need guest container
-space **MAY** receive a routed `/60` (sixteen `/64`s) or a `/56`, depending on
-VM density.
+An illustrative site-to-host ladder for a greenfield estate, using
+documentation addresses [@!RFC3849]:
+
+Level | Prefix (example) | Role
+---|---|---
+Site | `2001:db8:dc00::/40` | estate summarised at the WAN edge
+Rack | `2001:db8:dc01::/48` | one per rack; holds on-link and routed host space
+On-link | `2001:db8:dc01::/64` | node attachment addresses at the leaf
+Host | `2001:db8:dc01:0100::/56` | routed to each node (static, BGP, or DHCPv6-PD)
+Pods/VMs | `2001:db8:dc01:0100::/64` ... | `/64`s carved from the host pool
+
+Nibble alignment keeps aggregation a matter of prefix truncation at every
+tier. The on-link `/64` and the routed host prefixes are siblings under the
+rack `/48`, not nested inside each other.
 
 Orchestrators such as Kubernetes often need several ranges (for example
 node, pod, and service). Whether those combine with a single per-host
 delegation depends on the orchestrator and its CNI. Common layouts give each
-node a `/64` from a pod range drawn from the host's routed pool.
+node a `/64` from a pod range drawn from the host's routed pool. Prefer this
+model as the renumber target when leaving a constrained layout (see below).
 
-#### Longer-than-/64 carve-outs
+#### Constrained and longer-than-/64 layouts
 
-Some brownfield estates already assigned only a `/64` per host, rack, or rack
-slice. Bringing containers or Kubernetes then needs more networks before a
-renumber completes. Carving prefixes longer than `/64` from that on-link block
-is outside the addressing architecture [@!RFC7421] [@?RFC5375] and **SHOULD NOT**
-be the design of choice when a routed `/56` or `/60` can be delegated instead.
+Some estates already have only a `/64` per host, rack, or VLAN, whether from
+earlier allocation choices or from external constraints. Bringing containers
+or Kubernetes then needs more networks before a larger delegation arrives.
+Carving prefixes longer than `/64` from that on-link block is outside the
+addressing architecture for classical LAN segments [@!RFC7421] [@?RFC5375]
+and **SHOULD NOT** be the design of choice when a routed `/56` or shorter
+prefix can be delegated instead (see the preferred model above).
 
-When renumber is deferred, some operators embed the host index in a longer
-prefix so addresses stay human-readable and a packet can be attributed to a
-physical server without an immediate inventory join. Example: rack VLAN
+Carve-outs also change how peers reach embedded subnets. A host on the
+segment treats the entire `/64` as on-link for Neighbor Discovery purposes
+[@?RFC5942]: a peer sending to an address inside an embedded sub-prefix
+attempts ND on the segment instead of routing via the leaf or spine, so
+more-specific routes on the fabric are never consulted and the traffic fails
+silently. Deployments with embedded sub-prefixes **MUST** ensure every device
+on the segment either holds host routes for the embedded prefixes or is
+explicitly configured without on-link semantics for the parent `/64`; ND
+proxy or SDN-controlled redirection does not remove this requirement.
+
+When a larger delegation is deferred, some operators embed a host index in a
+longer prefix. The primary benefits are distributed address generation in the
+orchestrator or CNI without a central round-trip per assignment, and
+aggregation toward the host or rack. Human-readable location in the address
+and quick triage are secondary; IPAM and retained assignment history still
+work (see Security Considerations). Example: rack VLAN
 `2001:db8:dc:1::/64`, host `2001:db8:dc:1::104`, containers on that host in
 `2001:db8:dc:1:104::/80`. A 16-bit host index aligns with `/80`; an 8-bit
-index (`0x00` through `0xff`) can use `/72`. Use this only with operator-wide
-agreement, no SLAAC on the carved segments, tested CNI or orchestrator support,
-and an explicit plan for how more-specific prefixes reach the host (host
-routes, Neighbor Discovery proxy, or SDN). Do not read it as advice against
-ordinary orchestrator node `/64`s.
+index (`0x00` through `0xff`) can use `/72`.
 
-Address embedding is a weak substitute for queryable assignment history.
-With reliable IPAM, orchestration or CNI metadata, and retained logs (see
-Security Considerations), operators can locate a container without encoding
-the host identity in the address.
+When a single `/64` is shared by every host on a rack or VLAN, the embedded
+host index **MUST** be unique across that whole segment, not merely unique
+per host. The on-link and host-route requirement above applies to every host
+and appliance on that VLAN. Interface identifiers from SLAAC elsewhere in the
+same `/64` can collide with the embedded index range; plan the index space
+accordingly. Use these layouts only with operator-wide agreement, no SLAAC on
+the carved segments, tested CNI or orchestrator support, and an explicit
+renumber target or trigger toward the preferred model. Do not read them as
+advice against ordinary orchestrator node `/64`s.
 
 Point-to-point router links **MAY** use `/127` as in [@!RFC6164]. That exception
 does not extend to general host or container LANs.
@@ -592,16 +634,27 @@ network team can delegate prefixes freely. In hybrid environments that
 connect on-premise fabric to public cloud (see (#hybrid-cloud)), operators
 **MAY** choose different prefix plans so numbering stays consistent across
 sites. Cloud providers impose subnet sizes, delegation limits, and aggregation
-rules that cannot be changed from the data center alone; mirroring (or mapping
-cleanly to) those conventions on bare metal **MAY** simplify IPAM, ACLs, and
-runbooks even when a `/56`-per-host template would otherwise be preferred
-locally. Some cloud virtual networks expose `/128` host addresses on a shared
-L2 domain without a routed per-host pool; copying that model onto classical
-Neighbor Discovery fabrics is a deliberate trade-off with the preferred
-routed-prefix model, not an IETF addressing requirement. The right trade-off
-depends on connectivity model, orchestrator, and how much of the estate shares
-addressing with cloud virtual networks. This document does not enumerate cloud
-or IaaS offerings; it focuses on networks the operator controls directly.
+rules that cannot be changed from the data center alone.
+
+A common public-cloud pattern (sizes vary by provider and over time; check
+current provider documentation) assigns a site- or VPC-scale prefix, carves
+`/64` subnets, places a single `/128` on each virtual interface, and offers
+little or no prefix delegation into the guest. Some providers also offer
+optional per-VM secondary space. When mapping cloud address space into
+on-premise IPAM, ACLs, and runbooks, operators **MAY** mirror that cloud model
+for the cloud-mapped portion. Copying a shared `/64` with `/128`-per-workload
+onto a classical Neighbor Discovery fabric inherits the on-link hazard of
+constrained carve-outs above: the provider's SDN, not ND, made the cloud case
+work. The same **MUST**-level host-route or non-on-link requirements apply
+(see (#prefix-allocation)).
+
+When part of an estate runs cloud-dictated plans and part runs the preferred
+routed-prefix model, operators **SHOULD** record which model applies to which
+address block in the same numbering policy document, so ACLs and runbooks do
+not assume one model estate-wide. The right trade-off depends on connectivity
+model, orchestrator, and how much of the estate shares addressing with cloud
+virtual networks. This document does not enumerate cloud or IaaS offerings; it
+focuses on networks the operator controls directly.
 
 Kubernetes clusters often use eBPF-based service NAT on the node. Traditional
 Linux tools (`ss`, `/proc/net/tcp`) may show node-level sockets, not pod-level
@@ -648,7 +701,7 @@ in the number of addresses the fabric and security devices must track (see
 (#address-types) on multiple addresses per host).
 
 Gateway at `fe80::1`, global addresses from IPAM, and DNS names registered
-in forward and reverse zones **SHOULD** be one coordinated change set.
+in forward and reverse zones should be one coordinated change set.
 
 ### Semantic Prefixes for Internal Traffic {#semantic-prefixes}
 
@@ -694,23 +747,15 @@ the same place as (#prefix-allocation) and (#acl-propagation) rules so logs,
 firewall objects, and monitoring use consistent names (`dc-internal`,
 `corp-employee`, `guest-wifi`).
 
-Internal data center prefixes **SHOULD NOT** be announced or routed to the
-Internet. When addresses are global unicast, routing policy
-at the edge **SHOULD** filter site-internal aggregates so they remain reachable
-only inside the operator network. Operators **MAY** suppress these GUA prefixes
-from BGP advertisements if permitted by the relevant RIR and if such exclusion
-does not cause unnecessary prefix de-aggregation. That routing boundary adds
-defense in depth on top of firewalls: a misconfigured ACL or leaked route
-is less likely to expose internal infrastructure to the public Internet.
-
-Topology hiding is often claimed as a benefit of RFC 1918 addressing and
-NAT44. NAT is not a substitute for firewall policy, and it does not reliably
-hide topology from a determined observer. [@?RFC4864] discusses Local Network
-Protection for IPv6 in that historical frame; much of that guidance is dated
-relative to current operational practice. On IPv6, operators who need a
-stronger boundary **SHOULD** rely on filtering or suppressing internal
-prefixes at the edge, host and network firewalls, and centralized egress
-(see (#internet-egress)), not per-host NAT66 deployed to "hide" servers.
+How internal GUA aggregates relate to Internet routing and host egress is
+covered in (#internet-egress). Topology hiding is often claimed as a benefit
+of RFC 1918 addressing and NAT44. NAT is not a substitute for firewall policy,
+and it does not reliably hide topology from a determined observer.
+[@?RFC4864] discusses Local Network Protection for IPv6 in that historical
+frame; much of that guidance is dated relative to current operational
+practice. On IPv6, operators who need a stronger boundary **SHOULD** rely on
+edge policy, host and network firewalls, and the egress models in
+(#internet-egress), not per-host NAT66 deployed to "hide" servers.
 
 Monitoring, security analytics, and log UIs **SHOULD** let operators assign
 visible colors or tags to semantic prefix ranges, for example, external
@@ -721,13 +766,32 @@ pcap summaries without parsing every `/64`.
 
 ## Internet Egress and Edge Gateways {#internet-egress}
 
-On IPv4 it is often convenient to give a data center host Internet access via
-NAT44 (or operator CGNAT) on a central device. That pattern **SHOULD NOT**
-be copied onto IPv6 hosts: do not deploy ad hoc NAT66 or per-server
-masquerading so internal servers "hide" behind random IPv6 ports. Internal
-hosts **SHOULD** reach the Internet through a gateway at the edge (border
-router, firewall, or dedicated translation cluster) with explicit policy and
-logging.
+An IPv6 deployment is a chance to choose a security posture, not to photocopy
+IPv4 NAT and RFC 1918 habits onto IPv6. Cloning "everything behind NAT44"
+often produces NAT66 or per-host masquerading. Prefer IPv6-native controls
+(gateway tiers, DMZ, stateful firewalls) instead.
+
+A common default is that arbitrary data center hosts do not reach the Internet
+directly. Prefer a DMZ or dual-homed gateway tier (explicit egress frontends)
+with policy, logging, and authentication. Operators **MAY** keep
+data-center-internal GUA aggregates from being advertised or routed toward the
+public Internet and have the edge firewall drop those sources or destinations,
+so east-west and internal GUAs stay inside the operator network (see also
+(#semantic-prefixes)).
+
+Where the same class of host already had outbound Internet via NAT44, or
+inbound reachability via destination NAT or port forwarding, using the host's
+GUA with stateful firewalling in place of NAT is a coherent alternative: the
+same address family end-to-end, with policy replacing address translation.
+That model still needs clear edge policy; it is not a license for open
+Internet exposure of every internal prefix.
+
+Do not deploy ad hoc NAT66 or per-server masquerading so internal servers
+"hide" behind random IPv6 ports. When gateway-mediated egress is the posture,
+implement it with IPv6-native gateways rather than NAT66-as-IPv4-habit.
+Internal hosts under that posture **SHOULD** reach the Internet through a
+gateway at the edge (border router, firewall, or dedicated translation
+cluster) with explicit policy and logging.
 
 That edge model still helps when an IPv6-only server must reach an
 IPv4-only Internet service: the server sends IPv6 to the edge; the gateway
@@ -888,10 +952,9 @@ a controller can resolve or derive addresses with the following pseudo-rules:
 The benefit is operational: ACLs for IPv6 can be built and deployed everywhere
 before DNS advertises AAAA, because the IPv6 address is computable from the
 same hostname and IPAM data already used for IPv4. When the service later
-enables IPv6 and the AAAA is published, the pre-provisioned rules **SHOULD**
-match without a second ACL rollout. The site translation plan in step 5
-**MUST** be documented and stable; ad hoc embedding layouts defeat this
-approach.
+enables IPv6 and the AAAA is published, the pre-provisioned rules should match
+without a second ACL rollout. The site translation plan in step 5 **MUST** be
+documented and stable; ad hoc embedding layouts defeat this approach.
 
 Operators **SHOULD** detect drift when DNS or IPAM changes, for example
 compare published A/AAAA records to the address predicted by the embedding
@@ -1091,17 +1154,17 @@ uses those scopes as base connectivity scenarios for verification.
 scope; do not conflate them:
 
 * `sshd` (and similar entry points) listen only on IPv6: employees and IT
-  **MUST** reach the bastion over IPv6. The client path can still be dual-stack
+  must reach the bastion over IPv6. The client path can still be dual-stack
   (laptop, VPN, corp Wi-Fi); the point is to force IT to provide a working
   IPv6 environment to staff so people can get in at all. That is IPv6-only
   for the SSH service scope while the operator's access network may remain
   dual-stack.
 * No IPv4 address on the jump host: once operators are on the box, every
   management command and every call to management APIs (config management,
-  inventory, monitoring, cloud control planes, and similar) **MUST** succeed
-  over IPv6. That is closer to IPv6-only-strict for the host and its
-  management dependencies: a stricter proof that the operations stack works
-  without IPv4, not only that SSH answered on a AAAA.
+  inventory, monitoring, cloud control planes, and similar) must succeed over
+  IPv6. That is closer to IPv6-only-strict for the host and its management
+  dependencies: a stricter proof that the operations stack works without
+  IPv4, not only that SSH answered on a AAAA.
 
 Engineers run break-glass SSH and day-to-day tooling from those hosts. Maintain
 at least one dual-stack backup jump host during migration and audit who
@@ -1360,7 +1423,7 @@ with that timeline (see (#procurement)).
 
 Out-of-band work is not limited to compute IPMI, Redfish, and PXE.
 Teams routinely overlook facility and operations gear that shares the same
-management VLANs and **MUST** be reachable during incidents:
+management VLANs and must be reachable during incidents:
 
 * UPS and power distribution monitoring
 * Climate control (CRAC, chillers, environmental sensors)
@@ -1487,7 +1550,7 @@ Some VPN products treat translated packets as attacks. NAT64 [@!RFC6146]
 changes headers; a VPN that validates packet integrity on IPv4 paths may drop
 NAT64 flows. Prefer edge gateways for translation as described in
 (#internet-egress) and (#ipv4-only-wrappers) rather than sprouting translators on
-every host. Long-term, VPN endpoints **SHOULD** be native IPv6 on the data
+every host. Long-term, VPN endpoints should be native IPv6 on the data
 center side. Until then, document which access paths require IPv4 literal
 connectivity vs IPv6.
 
@@ -1613,7 +1676,7 @@ timeout on an earlier candidate).
 DNS often publishes multiple A and AAAA records for availability and load
 distribution. Connecting to `result->ai_addr` and ignoring `ai_next` defeats
 that design. After collecting the list, the application (or a shared library)
-may either rely on the order produced by the libc implementation (usually following  [@!RFC6724])
+may ether rely on the order produced by the libc implementation (usually following  [@!RFC6724])
 or apply a more sophisticated re-ordering strategy based on Happy Eyeballs,
 within-family random or weighted selection for equivalent data-center backends.
 There is no guarantee that the first entry is the best choice,
@@ -1786,7 +1849,7 @@ connections while others appear idle. This section assumes the application has
 already obtained the full address list using the patterns in
 (#name-resolution).
 
-Common pattern (when the shared library does not already encapsulate
+Recommended pattern (when the shared library does not already encapsulate
 this: prefer OS or library Happy Eyeballs and service-discovery clients
 first; see (#name-resolution) and the HAPPY working group):
 
@@ -1799,8 +1862,8 @@ first; see (#name-resolution) and the HAPPY working group):
    each family rather than trusting DNS order after `getaddrinfo()`. Rule 9
    defeats DNS load balancing today (see (#address-selection));
    [@?I-D.martin-ipv6-addr-selection-updates] is trying to fix that in the
-   resolver, but clients **MUST** handle spreading until hosts implement it.
-   When service discovery or endpoint metadata provides weights, prefer
+   resolver, but clients must handle spreading until hosts implement it. When
+   service discovery or endpoint metadata provides weights, prefer
    weighted selection within a family. For external Internet
    destinations, keep family preference from RFC 6724 / Happy Eyeballs; do
    not shuffle IPv4 and IPv6 together. Like Happy Eyeballs, destination
@@ -1900,9 +1963,9 @@ library gaps). Code review checklists **SHOULD** include:
 
 IPv6 restores global routability; absence of NAT is not absence of need for
 firewall policy. ULAs and link-local addresses still require filtering at
-boundaries. ICMPv6 filtering **MUST** preserve ND and PMTUD, including
+boundaries. ICMPv6 filtering must preserve ND and PMTUD, including
 Packet Too Big (PTB) messages that PMTUD depends on (see (#icmpv6-pmtud)).
-Application-level ACLs and security products **MUST** parse IPv6 literals
+Application-level ACLs and security products must parse IPv6 literals
 correctly (see (#application-readiness)).
 
 Security appliances and host security software are notoriously weak on IPv6:

@@ -10,32 +10,32 @@ Formatting-only edits are omitted unless they affect published semantics.
 
 - **Revision -01:** Bump Internet-Draft version and date for Datatracker
   submission.
-- **Prefix allocation (Option A):** Lead with on-link `/64` plus routed
-  per-host prefixes (`/56`/`/60`) via static route, BGP-to-host, or
-  DHCPv6-PD; separate on-link `/64` from DFZ `/48` filtering; note
-  internal DC GUA need not be announced to the Internet; Internet-wide
-  addressing practice recommended but not mandatory inside the fabric,
-  subject to routing software and aggregation points; cite
-  RFC 7136, 7421, 7608, 6177, 7934, 8273, 5375, 6164. Document brownfield
-  host-ID carve-outs (`/80`/`/72`) as deferred-renumber last resort with
-  forensics/human-readability motive; note IPAM/tooling can replace
-  address embedding; note cloud `/128` shared-L2 as a deliberate trade-off.
+- **Prefix allocation:** Frame RFC 7421 `/64` context as access/LAN-era;
+  state trade-offs and NO-GOs (no longer-than-`/64` on LAN/VNET or
+  cross-org interfaces; avoid FIB blow-up). Preferred model: on-link `/64`
+  plus density-sized routed host prefixes (static/BGP/DHCPv6-PD) with
+  nibble-aligned site-to-host ladder. Constrained carve-outs: RFC 5942
+  on-link/ND hazard with **MUST**-level host-route or non-on-link config
+  (per-host and per-rack shared `/64`); embedding primarily for distributed
+  assignment and aggregation. Cloud-mapped: generic provider `/128` on
+  shared `/64` pattern; mirroring on-prem inherits the ND hazard; record
+  which model applies per block. Cite RFC 7136, 7421, 7608, 6177, 7934,
+  8273, 5375, 6164, 5942.
+- **Internet egress:** Move GUA reachability out of the numbering section;
+  DMZ/dual-homed default vs host GUA with stateful firewall when NAT/DNAT
+  was already acceptable; do not copy IPv4 NAT policy into NAT66.
 - **Security Considerations:** Retain historical IPAM/DHCP(v6)-PD/DNS/CNI
   assignment data for abuse and incident attribution; IPv6 amplifiers
   (space, SLAAC/temporary IIDs, PD, container churn); NAT44/eBPF and
-  NAT64/CLAT make retrospective attribution harder than end-to-end IPv6.
+  NAT64/CLAT make retrospective attribution harder than end-to-end IPv6;
+  name Packet Too Big (PTB) among ICMPv6 types filtering must preserve
+  for PMTUD.
 - **DHCPv6:** Cross-link lease/PD log retention to Security Considerations.
-- **BCP 14 hygiene:** Promote selected lowercase must/should to **MUST**/
-  **SHOULD** (hybrid validation, jump-host definitions, OOB reachability,
-  client spreading, Security Considerations ICMPv6/ACL parse, migration
-  scope, coordinated gateway/IPAM/DNS change, ACL pre-match, native VPN
-  endpoints); rename "Recommended pattern" to "Common pattern"; fix
-  "may ether" typo.
 - **Jump hosts:** Cite draft-ietf-v6ops-ipv6-only and
   draft-ietf-v6ops-ipv6-app-testing for scoped IPv6-only / dual-stack /
-  IPv6-only-strict meaning of the two jump-host modes.
-- **Security Considerations:** Name Packet Too Big (PTB) explicitly among
-  ICMPv6 types that filtering **MUST** preserve for PMTUD.
+  IPv6-only-strict meaning of the two jump-host modes (plain English in
+  that examples section; BCP 14 hygiene deferred to issue #40).
+- **BCP 14 follow-up:** Deferred to issue #40 (split from PR #38).
 
 ## Revision -00 (WG)
 
