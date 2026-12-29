@@ -581,9 +581,11 @@ the router answered on that link.
 
 Enterprise data centers usually prefer static addresses from an IP Address
 Management (IPAM) system over SLAAC-derived random interface identifiers.
-Disable Router Advertisements (RA) on server-facing switch ports (for
-example by clearing the Managed and Other flags) and disable
-SLAAC on servers and other endpoints when static addressing is required.
+When static addressing is required, disable SLAAC on servers and other
+endpoints. If Router Advertisements (RAs) are retained on server-facing links
+for default-router discovery or other configuration, clear the Autonomous (A)
+flag in the Prefix Information Options (PIOs) to prevent SLAAC from those
+prefixes [@!RFC4862].
 Applying both controls: at the network edge and on the host, provides
 two layers of protection so hosts do not acquire unexpected addresses
 alongside provisioned ones. That double safeguard also limits surprise growth
